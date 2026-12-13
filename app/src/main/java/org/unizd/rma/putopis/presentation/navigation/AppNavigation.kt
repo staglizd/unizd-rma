@@ -22,6 +22,8 @@ import androidx.navigation3.ui.NavDisplay
 import kotlinx.serialization.Serializable
 import org.unizd.rma.putopis.presentation.cities.CitiesRoute
 import org.unizd.rma.putopis.presentation.detail.CityDetailRoute
+import org.unizd.rma.putopis.presentation.placedetail.PlaceDetailRoute
+import org.unizd.rma.putopis.presentation.placeform.PlaceFormRoute
 import org.unizd.rma.putopis.presentation.places.PlacesRoute
 
 /** Odredišta (rute) aplikacije: Kotlin objekti koji opisuju ekran i njegove parametre. */
@@ -33,6 +35,13 @@ data class CityDetailKey(val id: Int) : NavKey
 
 @Serializable
 data object PlacesKey : NavKey
+
+@Serializable
+data class PlaceDetailKey(val id: Long) : NavKey
+
+/** id == null → novo mjesto, inače uređivanje postojećeg. */
+@Serializable
+data class PlaceFormKey(val id: Long? = null) : NavKey
 
 @Composable
 fun AppNavigation(modifier: Modifier = Modifier) {
@@ -79,7 +88,22 @@ fun AppNavigation(modifier: Modifier = Modifier) {
                 entry<CityDetailKey> { key ->
                     CityDetailRoute(id = key.id, onBack = { backStack.removeLastOrNull() })
                 }
-                entry<PlacesKey> { PlacesRoute() }
+                entry<PlacesKey> {
+                    PlacesRoute(
+                        onAdd = { backStack.add(PlaceFormKey()) },
+                        onPlaceClick = { id -> backStack.add(PlaceDetailKey(id)) },
+                    )
+                }
+                entry<PlaceDetailKey> { key ->
+                    PlaceDetailRoute(
+                        id = key.id,
+                        onBack = { backStack.removeLastOrNull() },
+                        onEdit = { backStack.add(PlaceFormKey(key.id)) },
+                    )
+                }
+                entry<PlaceFormKey> { key ->
+                    PlaceFormRoute(id = key.id, onBack = { backStack.removeLastOrNull() })
+                }
             },
             // consumeWindowInsets: ekrani unutra ne dodaju razmak koji je traka već zauzela
             modifier = Modifier.padding(padding).consumeWindowInsets(padding),
